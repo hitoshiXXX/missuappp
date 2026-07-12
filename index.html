@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>miss U</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#0a0505;
+    --bg2:#140808;
+    --card:#1a0d0d;
+    --red:#c41e3a;
+    --red-dark:#6b0f1a;
+    --red-glow:#ff2d4a;
+    --text:#f5eded;
+    --muted:#a88a8a;
+    --line:#2b1414;
+    --accent2:#c41e3a;
+  }
+  [data-theme="noir"]{
+    --bg:#050505; --bg2:#0d0d0d; --card:#151515; --red:#ffffff; --red-dark:#333333; --red-glow:#ffffff; --text:#f2f2f2; --muted:#8a8a8a; --line:#222222; --accent2:#e0e0e0;
+  }
+  [data-theme="sakura"]{
+    --bg:#0d0710; --bg2:#160a1c; --card:#1e0f27; --red:#e0559e; --red-dark:#6b1f4d; --red-glow:#ff7ac2; --text:#f7edf3; --muted:#b092a8; --line:#2a1530; --accent2:#8e6bd6;
+  }
+  [data-theme="neon"]{
+    --bg:#04070a; --bg2:#050d12; --card:#0a1620; --red:#28e0e0; --red-dark:#0f5d5d; --red-glow:#5cf3f3; --text:#eafcfc; --muted:#7fa8a8; --line:#0e2230; --accent2:#9b5cf3;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;}
+  body{background-image:var(--wallpaper, none); background-size:cover; background-position:center; position:relative;}
+  body::after{content:"";position:absolute;inset:0;background:var(--wallpaper, none) ? rgba(5,2,2,.55) : none; pointer-events:none;}
+  #app-bg-overlay{position:fixed;inset:0;background:rgba(5,2,2,.55);z-index:0;display:none;}
+  .has-wallpaper #app-bg-overlay{display:block;}
+
+  /* ---------- LOADING SCREEN ---------- */
+  #loading{
+    position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 30%, #1a0505 0%, #060202 70%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  }
+  .veins{position:absolute;inset:0;opacity:.25;background:
+      repeating-linear-gradient(115deg, transparent 0 40px, rgba(196,30,58,.15) 41px 42px),
+      repeating-linear-gradient(25deg, transparent 0 60px, rgba(196,30,58,.1) 61px 62px);
+    animation:veinPulse 4s ease-in-out infinite;
+  }
+  @keyframes veinPulse{0%,100%{opacity:.15}50%{opacity:.35}}
+  .eye-wrap{position:relative;width:120px;height:120px;z-index:1;}
+  .eye-ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--red-dark);animation:ringPulse 2.4s ease-in-out infinite;}
+  @keyframes ringPulse{0%,100%{transform:scale(1);opacity:.5;box-shadow:0 0 0 rgba(255,45,74,0)}50%{transform:scale(1.08);opacity:1;box-shadow:0 0 30px rgba(255,45,74,.55)}}
+  .eye-iris{position:absolute;inset:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%, #ff5f78, var(--red) 45%, #3a0410 100%);box-shadow:0 0 25px var(--red-glow), inset 0 0 15px #000;animation:irisGlow 2.4s ease-in-out infinite;}
+  @keyframes irisGlow{0%,100%{filter:brightness(.9)}50%{filter:brightness(1.3)}}
+  .eye-pupil{position:absolute;left:50%;top:50%;width:20px;height:20px;background:#050202;border-radius:50%;transform:translate(-50%,-50%);}
+  .eye-cracks{position:absolute;inset:0;}
+  .eye-cracks span{position:absolute;background:#000;opacity:.6;}
+  .eye-cracks span:nth-child(1){width:2px;height:40px;top:5px;left:60px;transform:rotate(15deg);}
+  .eye-cracks span:nth-child(2){width:2px;height:30px;bottom:8px;left:35px;transform:rotate(-20deg);}
+  .eye-cracks span:nth-child(3){width:2px;height:26px;top:20px;right:15px;transform:rotate(35deg);}
+
+  .brand-word{font-size:34px;font-weight:800;letter-spacing:6px;text-transform:lowercase;color:var(--text);text-shadow:0 0 18px rgba(255,45,74,.65);z-index:1;}
+  .brand-word .u{color:var(--red);}
+  .dots-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;letter-spacing:1px;z-index:1;}
+  .dots-status .d{display:inline-flex;gap:3px;}
+  .dots-status .d span{width:4px;height:4px;border-radius:50%;background:var(--red);animation:dotBlink 1.2s infinite;}
+  .dots-status .d span:nth-child(2){animation-delay:.2s;}
+  .dots-status .d span:nth-child(3){animation-delay:.4s;}
+  @keyframes dotBlink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+  /* ---------- TOP BAR ---------- */
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:linear-gradient(to bottom, rgba(10,5,5,.95), rgba(10,5,5,.0));}
+  #topbar .close{display:flex;align-items:center;gap:6px;color:var(--text);font-weight:600;font-size:15px;}
+  .pill-row{display:flex;gap:6px;}
+  .pill{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:20px;font-size:13px;font-weight:600;}
+
+  /* ---------- SCREENS ---------- */
+  .screen{position:fixed;top:0;left:0;right:0;bottom:0;display:none;padding-top:64px;padding-bottom:72px;z-index:1;}
+  .screen.active{display:flex;flex-direction:column;}
+
+  /* FEED */
+  #feed-stack{flex:1;position:relative;margin:8px 14px 0;}
+  .card{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.5);will-change:transform;transition:transform .25s ease;}
+  .card-photo{width:100%;height:72%;background-size:cover;background-position:center;position:relative;}
+  .card-photo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(to top, rgba(5,2,2,.95), transparent);}
+  .card-info{position:absolute;left:0;right:0;bottom:0;padding:16px;}
+  .card-info h2{margin:0 0 6px;font-size:24px;}
+  .card-info h2 span{color:var(--muted);font-weight:400;}
+  .card-info p{margin:0;font-size:14px;color:var(--muted);line-height:1.4;max-height:2.8em;overflow:hidden;}
+  .badge-ai{position:absolute;top:12px;right:12px;background:rgba(196,30,58,.85);font-size:11px;padding:4px 9px;border-radius:12px;font-weight:700;letter-spacing:.5px;}
+
+  #swipe-actions{display:flex;justify-content:center;gap:20px;padding:14px 0 6px;}
+  .act-btn{width:56px;height:56px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--card);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.4);}
+  .act-btn.pass{color:var(--muted);}
+  .act-btn.like{background:var(--red);color:#fff;}
+  .act-btn.ai{width:44px;height:44px;font-size:18px;align-self:center;background:var(--accent2);}
+
+  .find-similar{margin:0 14px 8px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-size:13px;}
+  .find-similar button{background:var(--red);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;}
+  .find-similar button:disabled{background:var(--line);color:var(--muted);}
+
+  /* PROFILE / SETTINGS */
+  #profile-screen{overflow-y:auto;padding-left:14px;padding-right:14px;}
+  .menu-group{background:var(--card);border-radius:16px;margin-bottom:14px;overflow:hidden;border:1px solid var(--line);}
+  .menu-row{display:flex;align-items:center;gap:12px;padding:14px 14px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;}
+  .menu-row:last-child{border-bottom:none;}
+  .menu-row .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--red-dark);}
+  .menu-row small{margin-left:auto;color:var(--muted);font-weight:400;}
+  .section-title{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:6px 4px 8px;}
+
+  .theme-row{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;}
+  .theme-chip{flex:0 0 auto;width:64px;height:64px;border-radius:14px;border:2px solid var(--line);position:relative;overflow:hidden;}
+  .theme-chip.locked::after{content:"🔒";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-size:16px;}
+  .theme-chip.active{border-color:var(--red);}
+  .t-kagune{background:linear-gradient(135deg,#c41e3a,#0a0505);}
+  .t-noir{background:linear-gradient(135deg,#ffffff,#111);}
+  .t-sakura{background:linear-gradient(135deg,#e0559e,#160a1c);}
+  .t-neon{background:linear-gradient(135deg,#28e0e0,#04070a);}
+
+  .wallpaper-box{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px;}
+  .wallpaper-box input{display:none;}
+  .wallpaper-box label{display:inline-block;margin-top:8px;background:var(--red);color:#fff;padding:9px 16px;border-radius:10px;font-weight:700;font-size:13px;}
+  .premium-lock{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg, var(--red-dark), var(--card));border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:13px;}
+  .premium-lock button{background:#fff;color:#111;border:none;padding:8px 14px;border-radius:10px;font-weight:800;font-size:12px;}
+
+  /* AI CHAT */
+  #ai-screen{display:none;flex-direction:column;}
+  #ai-screen.active{display:flex;}
+  #ai-messages{flex:1;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:10px;}
+  .msg{max-width:80%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.4;}
+  .msg.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);}
+  .msg.me{align-self:flex-end;background:var(--red);color:#fff;}
+  #ai-inputrow{display:flex;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);}
+  #ai-inputrow input{flex:1;background:var(--card);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:20px;font-size:14px;}
+  #ai-inputrow button{background:var(--red);border:none;color:#fff;width:44px;height:44px;border-radius:50%;font-size:16px;}
+
+  .placeholder-screen{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);text-align:center;padding:0 30px;}
+  .placeholder-screen .big{font-size:40px;}
+
+  /* BOTTOM NAV */
+  #bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;padding:8px 4px calc(env(safe-area-inset-bottom,0px) + 8px);background:linear-gradient(to top, rgba(10,5,5,.97), rgba(10,5,5,.85));border-top:1px solid var(--line);}
+  .nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-size:10px;font-weight:600;padding:6px 10px;border-radius:14px;}
+  .nav-btn .ic{font-size:19px;}
+  .nav-btn.active{color:var(--red);background:rgba(196,30,58,.12);}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:flex-end;}
+  .modal-bg.open{display:flex;}
+  .modal{background:var(--bg2);width:100%;border-radius:20px 20px 0 0;padding:20px;max-height:70vh;overflow-y:auto;}
+  .modal h3{margin-top:0;}
+  .modal input, .modal textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);padding:12px;border-radius:10px;font-size:14px;margin-bottom:10px;}
+  .modal button.save{width:100%;background:var(--red);color:#fff;border:none;padding:13px;border-radius:12px;font-weight:700;font-size:14px;}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="veins"></div>
+  <div class="eye-wrap">
+    <div class="eye-ring"></div>
+    <div class="eye-iris"><div class="eye-pupil"></div></div>
+    <div class="eye-cracks"><span></span><span></span><span></span></div>
+  </div>
+  <div class="brand-word">miss<span class="u">U</span>...</div>
+  <div class="dots-status">Подключение<span class="d"><span></span><span></span><span></span></span></div>
+</div>
+
+<div id="app-bg-overlay"></div>
+
+<div id="topbar">
+  <div class="close" onclick="closeApp()">✕ Закрыть</div>
+  <div class="pill-row">
+    <div class="pill">🎫 <span id="pill-tickets">102</span></div>
+    <div class="pill">❤️ <span id="pill-likes">108</span></div>
+    <div class="pill">💎 <span id="pill-gems">43</span></div>
+  </div>
+</div>
+
+<!-- FEED -->
+<div class="screen active" id="feed-screen">
+  <div class="find-similar">
+    <span id="similar-label">🤖 ИИ-поиск похожих анкет — 1 раз в день</span>
+    <button id="similar-btn" onclick="findSimilar()">Найти</button>
+  </div>
+  <div id="feed-stack"></div>
+  <div id="swipe-actions">
+    <button class="act-btn pass" onclick="swipeTop('left')">✕</button>
+    <button class="act-btn ai" onclick="openScreen('ai')">✦</button>
+    <button class="act-btn like" onclick="swipeTop('right')">❤</button>
+  </div>
+</div>
+
+<!-- PASS -->
+<div class="screen" id="pass-screen">
+  <div class="placeholder-screen"><div class="big">🎟️</div><div>Пасс — раздел в разработке.<br>Здесь будут ежедневные задания и награды.</div></div>
+</div>
+
+<!-- SHOP -->
+<div class="screen" id="shop-screen">
+  <div class="placeholder-screen"><div class="big">🛍️</div><div>Магазин — раздел в разработке.<br>Гемы, буст анкеты, подписка.</div></div>
+</div>
+
+<!-- MATCHES -->
+<div class="screen" id="matches-screen">
+  <div class="placeholder-screen"><div class="big">👻</div><div>Пока нет мэтчей.<br>Свайпайте анкеты в ленте!</div></div>
+</div>
+
+<!-- AI CHAT -->
+<div class="screen" id="ai-screen">
+  <div id="ai-messages"></div>
+  <div id="ai-inputrow">
+    <input id="ai-input" placeholder="Написать Gemini..." onkeydown="if(event.key==='Enter')sendAI()">
+    <button onclick="sendAI()">➤</button>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="screen" id="profile-screen">
+  <div class="menu-group">
+    <div class="menu-row" onclick="openModal('me')"><div class="ic">👤</div>Мой профиль</div>
+    <div class="menu-row"><div class="ic">🎚️</div>Настройки ленты</div>
+    <div class="menu-row"><div class="ic">✅</div>Верификация</div>
+  </div>
+
+  <div class="section-title">Персонализация</div>
+  <div class="premium-lock">
+    <span id="premium-status">Премиум выключен (демо)</span>
+    <button onclick="togglePremium()">Вкл/Выкл</button>
+  </div>
+
+  <div class="section-title">Тема оформления</div>
+  <div class="theme-row">
+    <div class="theme-chip t-kagune active" data-theme="kagune" onclick="setTheme('kagune',this)"></div>
+    <div class="theme-chip t-noir" data-theme="noir" onclick="setTheme('noir',this)"></div>
+    <div class="theme-chip t-sakura locked" data-theme="sakura" onclick="setTheme('sakura',this)"></div>
+    <div class="theme-chip t-neon locked" data-theme="neon" onclick="setTheme('neon',this)"></div>
+  </div>
+
+  <div class="section-title">Обои профиля (премиум)</div>
+  <div class="wallpaper-box" id="wallpaper-box">
+    Загрузите своё изображение как фон приложения
+    <input type="file" id="wallpaper-input" accept="image/*" onchange="setWallpaper(event)">
+    <br><label for="wallpaper-input">Выбрать фото</label>
+  </div>
+
+  <div class="menu-group">
+    <div class="menu-row"><div class="ic">💎</div>Гемы <small>43</small></div>
+    <div class="menu-row"><div class="ic">🔥</div>Стрик <small>6</small></div>
+    <div class="menu-row"><div class="ic">🚀</div>Бусты</div>
+  </div>
+  <div class="menu-group">
+    <div class="menu-row"><div class="ic">💳</div>Платежи и подписки</div>
+    <div class="menu-row"><div class="ic">🌐</div>Язык <small>Русский</small></div>
+    <div class="menu-row" onclick="openModal('apikey')"><div class="ic">🔑</div>Gemini API ключ <small id="key-status">не задан</small></div>
+  </div>
+</div>
+
+<div id="bottomnav">
+  <button class="nav-btn" onclick="openScreen('pass')"><span class="ic">🎫</span>Пасс</button>
+  <button class="nav-btn" onclick="openScreen('shop')"><span class="ic">🛍️</span>Магазин</button>
+  <button class="nav-btn active" onclick="openScreen('feed')"><span class="ic">♡</span>Лента</button>
+  <button class="nav-btn" onclick="openScreen('matches')"><span class="ic">💌</span>Мэтчи</button>
+  <button class="nav-btn" onclick="openScreen('profile')"><span class="ic">👤</span>Профиль</button>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="modal-bg" id="modal-apikey">
+  <div class="modal">
+    <h3>Gemini API ключ</h3>
+    <p style="color:var(--muted);font-size:13px">Получите бесплатный ключ на aistudio.google.com/apikey и вставьте сюда. Ключ хранится только на вашем телефоне.</p>
+    <input id="apikey-input" placeholder="AIza...">
+    <button class="save" onclick="saveKey()">Сохранить</button>
+  </div>
+</div>
+
+<script>
+/* ================= TELEGRAM INIT ================= */
+try{
+  const tg = window.Telegram?.WebApp;
+  if(tg){ tg.ready(); tg.expand(); }
+}catch(e){}
+
+function closeApp(){
+  try{ window.Telegram?.WebApp?.close(); }catch(e){}
+}
+
+/* ================= LOADING SCREEN ================= */
+setTimeout(()=>{
+  document.getElementById('loading').style.transition='opacity .5s';
+  document.getElementById('loading').style.opacity='0';
+  setTimeout(()=>document.getElementById('loading').remove(), 500);
+}, 2200);
+
+/* ================= MOCK PROFILES ================= */
+const profiles = [
+  {name:"yungcytet", age:18, bio:"янг тризи крейзи молодой трезини в этой ша лаве, слушаю джей-панк по ночам", photo:"linear-gradient(160deg,#7a0f22,#1a0505)"},
+  {name:"miuki", age:19, bio:"аниме, кофе, поздние прогулки. пишу стихи, которые никому не покажу", photo:"linear-gradient(160deg,#8e6bd6,#0d0710)"},
+  {name:"ren_ghoul", age:21, bio:"токийский гуль был моей первой любовью. люблю темную эстетику и виниловые пластинки", photo:"linear-gradient(160deg,#c41e3a,#050202)"},
+  {name:"lu.na", age:20, bio:"фотографирую город ночью, коллекционирую полароиды и странные знакомства", photo:"linear-gradient(160deg,#28e0e0,#04070a)"},
+];
+let idx = 0;
+function renderStack(){
+  const stack = document.getElementById('feed-stack');
+  stack.innerHTML='';
+  profiles.slice(idx, idx+2).reverse().forEach((p, i)=>{
+    const card = document.createElement('div');
+    card.className='card';
+    card.innerHTML = `
+      <div class="card-photo" style="background:${p.photo}">
+        ${p._ai ? '<div class="badge-ai">✦ ИИ похож на тебя</div>':''}
+      </div>
+      <div class="card-info">
+        <h2>${p.name}, <span>${p.age}</span></h2>
+        <p>${p.bio}</p>
+      </div>`;
+    if(i===0){ card.style.zIndex=2; enableDrag(card); }
+    else { card.style.zIndex=1; card.style.transform='scale(.96) translateY(8px)'; }
+    stack.appendChild(card);
+  });
+  if(idx>=profiles.length){
+    stack.innerHTML = '<div class="placeholder-screen"><div class="big">👻</div><div>Анкеты закончились.<br>Загляните позже.</div></div>';
+  }
+}
+function swipeTop(dir){
+  const card = document.querySelector('#feed-stack .card[style*="z-index: 2"]');
+  if(!card) return;
+  card.style.transform = dir==='right' ? 'translateX(500px) rotate(20deg)' : 'translateX(-500px) rotate(-20deg)';
+  card.style.opacity='0';
+  setTimeout(()=>{ idx++; renderStack(); }, 220);
+}
+function enableDrag(card){
+  let startX=0, dx=0, dragging=false;
+  const start = (x)=>{dragging=true; startX=x;};
+  const move = (x)=>{ if(!dragging) return; dx = x-startX; card.style.transform = `translateX(${dx}px) rotate(${dx/18}deg)`; };
+  const end = ()=>{ if(!dragging) return; dragging=false;
+    if(dx>110) swipeTop('right');
+    else if(dx<-110) swipeTop('left');
+    else card.style.transform='translateX(0) rotate(0)';
+    dx=0;
+  };
+  card.addEventListener('touchstart', e=>start(e.touches[0].clientX));
+  card.addEventListener('touchmove', e=>move(e.touches[0].clientX));
+  card.addEventListener('touchend', end);
+  card.addEventListener('mousedown', e=>start(e.clientX));
+  window.addEventListener('mousemove', e=>{ if(dragging) move(e.clientX); });
+  window.addEventListener('mouseup', end);
+}
+renderStack();
+
+/* ================= SCREENS NAV ================= */
+function openScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(name+'-screen').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const map={feed:0,pass:0,shop:1,matches:3,profile:4};
+  const btns=document.querySelectorAll('.nav-btn');
+  if(name==='pass') btns[0].classList.add('active');
+  if(name==='shop') btns[1].classList.add('active');
+  if(name==='feed') btns[2].classList.add('active');
+  if(name==='matches') btns[3].classList.add('active');
+  if(name==='profile') btns[4].classList.add('active');
+}
+
+/* ================= THEMES / WALLPAPER (premium) ================= */
+let premium = localStorage.getItem('mu_premium')==='1';
+updatePremiumUI();
+function togglePremium(){
+  premium=!premium;
+  localStorage.setItem('mu_premium', premium?'1':'0');
+  updatePremiumUI();
+}
+function updatePremiumUI(){
+  document.getElementById('premium-status').textContent = premium ? 'Премиум включён (демо)' : 'Премиум выключен (демо)';
+  document.querySelectorAll('.theme-chip.locked').forEach(c=>{ if(premium) c.classList.remove('hard-locked'); });
+}
+function setTheme(name, el){
+  const locked = el.classList.contains('locked') && !premium;
+  if(locked){ alert('Эта тема доступна в премиуме. Включите демо-премиум в профиле.'); return; }
+  document.documentElement.setAttribute('data-theme', name==='kagune' ? '' : name);
+  document.querySelectorAll('.theme-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  localStorage.setItem('mu_theme', name);
+}
+const savedTheme = localStorage.getItem('mu_theme');
+if(savedTheme && savedTheme!=='kagune') document.documentElement.setAttribute('data-theme', savedTheme);
+
+function setWallpaper(e){
+  if(!premium){ alert('Обои — премиум функция. Включите демо-премиум в профиле.'); e.target.value=''; return; }
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    document.body.style.setProperty('--wallpaper', `url(${reader.result})`);
+    document.body.style.backgroundImage = `url(${reader.result})`;
+    document.body.classList.add('has-wallpaper');
+    localStorage.setItem('mu_wallpaper', reader.result);
+  };
+  reader.readAsDataURL(file);
+}
+const savedWallpaper = localStorage.getItem('mu_wallpaper');
+if(savedWallpaper){ document.body.style.backgroundImage=`url(${savedWallpaper})`; document.body.classList.add('has-wallpaper'); }
+
+/* ================= MODALS ================= */
+function openModal(id){ document.getElementById('modal-'+id)?.classList.add('open'); }
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+function saveKey(){
+  const v = document.getElementById('apikey-input').value.trim();
+  if(v){ localStorage.setItem('gemini_key', v); document.getElementById('key-status').textContent='сохранён ✓'; }
+  document.getElementById('modal-apikey').classList.remove('open');
+}
+const savedKey = localStorage.getItem('gemini_key');
+if(savedKey) document.getElementById('key-status').textContent='сохранён ✓';
+
+/* ================= GEMINI AI CHAT ================= */
+async function callGemini(prompt){
+  const key = localStorage.getItem('gemini_key');
+  if(!key){ openScreen('profile'); openModal('apikey'); return 'Сначала добавь свой бесплатный Gemini API ключ в профиле 🔑'; }
+  try{
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({contents:[{parts:[{text:prompt}]}]})
+    });
+    const data = await res.json();
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Не удалось получить ответ. Проверь ключ.';
+  }catch(e){ return 'Ошибка сети: '+e.message; }
+}
+function addMsg(text, who){
+  const wrap = document.getElementById('ai-messages');
+  const m = document.createElement('div');
+  m.className = 'msg '+who;
+  m.textContent = text;
+  wrap.appendChild(m);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+async function sendAI(){
+  const input = document.getElementById('ai-input');
+  const text = input.value.trim();
+  if(!text) return;
+  addMsg(text,'me'); input.value='';
+  addMsg('...', 'bot');
+  const reply = await callGemini(text);
+  const msgs = document.getElementById('ai-messages');
+  msgs.lastChild.textContent = reply;
+}
+
+/* ================= DAILY AI "FIND SIMILAR" ================= */
+function findSimilar(){
+  const last = localStorage.getItem('mu_similar_ts');
+  const now = Date.now();
+  if(last && now-Number(last) < 24*60*60*1000){
+    const left = 24*60*60*1000-(now-Number(last));
+    const h = Math.ceil(left/3600000);
+    alert('ИИ-поиск уже использован сегодня. Доступен снова через ~'+h+' ч.');
+    return;
+  }
+  document.getElementById('similar-btn').disabled = true;
+  document.getElementById('similar-label').textContent = '🤖 ИИ анализирует анкеты...';
+  runGeminiSimilarity().then(()=>{
+    localStorage.setItem('mu_similar_ts', String(now));
+    document.getElementById('similar-label').textContent = '✅ Похожие анкеты отмечены значком';
+  });
+}
+async function runGeminiSimilarity(){
+  const key = localStorage.getItem('gemini_key');
+  const myBio = "люблю тёмную эстетику, аниме и ночные прогулки"; // пример анкеты пользователя
+  if(!key){
+    // без ключа — простая локальная имитация по ключевым словам
+    profiles.forEach(p=> p._ai = /темн|аниме|ночн|гул/i.test(p.bio));
+  } else {
+    const prompt = `Вот моя анкета: "${myBio}". Вот список анкет: ${profiles.map((p,i)=>`${i}: ${p.bio}`).join('; ')}. Верни только номера анкет (через запятую), которые похожи по интересам и стилю.`;
+    const answer = await callGemini(prompt);
+    const nums = (answer.match(/\d+/g)||[]).map(Number);
+    profiles.forEach((p,i)=> p._ai = nums.includes(i));
+  }
+  renderStack();
+}
+</script>
+</body>
+</html>
